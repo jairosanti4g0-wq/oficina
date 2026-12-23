@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reparos — Oficina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:'Poppins',system-ui,sans-serif;
+  --sidebar-bg:#0E1627;--sidebar-card:#16213A;--sidebar-border:#23304A;
+  --sidebar-text:#E5E7EB;--sidebar-muted:#7C8AA5;
+  --bg-grad:linear-gradient(135deg,#F3F6FA 0%,#E4EAF1 100%);
+  --surface:#FFFFFF;--surface-2:#F5F7FA;--border:#E2E8F0;
+  --text:#1E293B;--muted:#64748B;
+  --accent:#0F9D7A;--accent-hover:#0B8166;--accent-soft:rgba(15,157,122,.12);
+  --ok-bg:#DCF5E6;--ok-text:#16A34A;
+  --warn-bg:#FEF3C7;--warn-text:#B45309;
+  --bad-bg:#FEE2E2;--bad-text:#DC2626;
+  --radius-card:14px;--radius-pill:999px;--radius-btn:8px;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg-grad);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;height:100vh}
+.sidebar{width:250px;flex-shrink:0;background:var(--sidebar-bg);color:var(--sidebar-text);display:flex;flex-direction:column;gap:12px;padding:18px 14px;overflow-y:auto}
+.user-card{display:flex;gap:10px;align-items:center;background:var(--sidebar-card);border:1px solid var(--sidebar-border);border-radius:var(--radius-card);padding:12px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:700;color:#fff;flex-shrink:0}
+.user-card b{display:block;font-size:13px}
+.user-card small{color:var(--sidebar-muted);font-size:11px}
+.clock{text-align:center;color:var(--sidebar-muted);font-size:11px}
+.sec-label{font-size:10px;letter-spacing:.14em;color:var(--sidebar-muted);font-weight:600;margin-top:8px}
+.chip{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;border:1px solid var(--sidebar-border);border-radius:var(--radius-pill);padding:7px 12px;cursor:pointer;font-size:12px;color:var(--sidebar-text);margin-top:6px;transition:background .15s}
+.chip:hover{background:#1A2846}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.cnt{background:#1F2A44;border-radius:999px;padding:1px 8px;font-size:11px}
+.chip.active .cnt{background:rgba(255,255,255,.25)}
+.menu-item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--sidebar-text);text-align:left;font-size:12.5px}
+.menu-item:hover{background:var(--sidebar-card)}
+.sb-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.pill-status{align-self:flex-start;background:rgba(15,157,122,.18);color:#5EE2BE;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:600}
+.appname{font-size:12px;font-weight:700}
+.appname small{display:block;color:var(--sidebar-muted);font-weight:400;font-size:11px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding:18px 24px;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.burger{display:none;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-btn);width:36px;height:36px;cursor:pointer}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-pill);padding:3px}
+.seg button{border:0;background:transparent;padding:7px 16px;border-radius:var(--radius-pill);cursor:pointer;font-weight:500;color:var(--muted);font-size:12.5px}
+.seg button.active{background:var(--accent);color:#fff;font-weight:600}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search{flex:0 1 300px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-pill);padding:8px 14px;outline:none}
+.search:focus{border-color:var(--accent)}
+.count-line{color:var(--muted);font-size:12.5px}
+.count-line b{color:var(--text)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:var(--radius-pill);padding:8px 16px;font-weight:600;font-size:12.5px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.section-title{font-size:11px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:var(--accent)}
+.table-card{flex:1;min-height:0;background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.table-wrap{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:left;padding:11px 12px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tbody td.wrap{white-space:normal;min-width:200px}
+tbody tr:hover{background:#FAFBFD}
+tbody td.ed{cursor:text}
+tbody td.ed:hover{background:var(--accent-soft)}
+.empty{text-align:center;color:var(--muted);padding:48px 14px;white-space:normal}
+.cell-select,.cell-input{border:1px solid var(--border);border-radius:var(--radius-btn);padding:6px 8px;background:var(--surface-2);outline:none;font-size:12.5px;max-width:100%}
+.cell-select:focus,.cell-input:focus{border-color:var(--accent);background:#fff}
+.cell-input{width:100%;min-width:120px;background:#fff;border-color:var(--accent)}
+.cell-select{border-radius:var(--radius-pill);font-weight:600;cursor:pointer;padding:5px 10px}
+.cell-select.st-warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent}
+.cell-select.st-info{background:var(--accent-soft);color:var(--accent-hover);border-color:transparent}
+.cell-select.st-ok{background:var(--ok-bg);color:var(--ok-text);border-color:transparent}
+.cell-select.st-bad{background:var(--bad-bg);color:var(--bad-text);border-color:transparent}
+.ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:6px;vertical-align:middle;font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:nowrap}
+.btn-sm{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-pill);padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn-sm:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn-sm:disabled{opacity:.45;cursor:not-allowed}
+.btn-sm.danger{color:var(--bad-text)}
+.btn-sm.danger:hover:not(:disabled){border-color:var(--bad-text);background:var(--bad-bg)}
+.overlay{position:fixed;inset:0;background:rgba(14,22,39,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius-card);box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(620px,100%);max-height:90vh;overflow:auto;padding:22px}
+.modal h2{font-size:15px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.field input,.field select,.field textarea{border:1px solid var(--border);border-radius:var(--radius-btn);padding:9px 10px;outline:none;background:var(--surface-2)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);background:#fff}
+.field textarea{resize:vertical}
+.err{color:var(--bad-text);font-size:12px;min-height:16px;margin-top:10px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.tipo-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.tipo-row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:var(--radius-btn);padding:8px 10px}
+.tipo-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.tipo-txt small{color:var(--muted);font-size:11px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--sidebar-bg);color:#fff;padding:10px 18px;border-radius:var(--radius-pill);font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:70}
+.toast.show{opacity:1}
+@media(max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:40;transform:translateX(-102%);transition:transform .25s}
+  .sidebar.open{transform:none}
+  .burger{display:inline-flex;align-items:center;justify-content:center}
+  .main{padding:16px}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="user-card"><div class="avatar">OF</div><div><b>Oficina</b><small>Técnico responsável</small></div></div>
+    <div class="clock" id="clock"></div>
+    <div class="sec-label">TIPO DE EQUIPAMENTO</div>
+    <div id="sbTipo"></div>
+    <div class="sec-label">SITUAÇÃO</div>
+    <div id="sbSit"></div>
+    <div class="sec-label">SISTEMA</div>
+    <button class="menu-item" data-menu="novo">➕ Novo equipamento</button>
+    <button class="menu-item" data-menu="tipos">🏷️ Tipos de equipamento</button>
+    <button class="menu-item" data-menu="copiar">📋 Copiar lista</button>
+    <button class="menu-item" data-menu="recarregar">🔄 Atualizar dados</button>
+    <button class="menu-item" data-menu="limpar" id="menuLimpar">🧹 Remover concluídos</button>
+    <div class="sb-foot">
+      <span class="pill-status" id="pillOpen">Carregando…</span>
+      <div class="appname">Reparos v2.0<small>Bombas de vácuo e impressoras</small></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+      <div class="seg" id="tabs">
+        <button data-tab="abertos">Abertos</button>
+        <button data-tab="encerrados">Encerrados</button>
+        <button data-tab="todos">Todos</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input class="search" id="q" type="search" placeholder="Buscar marca, modelo, ticket, cliente, defeito…">
+      <span class="count-line" id="count"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-primary" data-menu="novo">+ Novo equipamento</button>
+    </div>
+
+    <div class="section-title">🛠️ Lista de reparo · duplo clique em qualquer campo para editar</div>
+
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Tipo</th>
+              <th>Marca</th>
+              <th>Modelo</th>
+              <th>Cliente / local</th>
+              <th>Defeito relatado</th>
+              <th>Entrada</th>
+              <th>Situação</th>
+              <th>Observações</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL = 'https://tdaqrgtpisuvinxafrrv.supabase.co';
+const SB_KEY = 'sb_publishable_Dvb9vUazwIXZlrFTbk6Rig__kTnaO1W';
+const PALETA = ['#1E5AA8','#7C3AED','#EA580C','#C026D3','#0F9D7A'];
+
+const STATUS = {
+  aguardando_avaliacao:{label:'Aguardando avaliação',cls:'st-warn'},
+  aguardando_peca:{label:'Aguardando peça',cls:'st-info'},
+  concluido:{label:'Concluído',cls:'st-ok'},
+  sem_reparo:{label:'Sem reparo',cls:'st-bad'}
+};
+const ENCERRADOS = ['concluido','sem_reparo'];
+const REQUIRED = ['marca','modelo','cliente','defeito','entrada'];
+
+let TIPO = {};
+let items = [];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmtData = iso => { const [y,m,d] = String(iso).split('-'); return (y && m && d) ? `${d}/${m}/${y}` : '—'; };
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isTipo = v => Object.prototype.hasOwnProperty.call(TIPO, v);
+const isSit = v => Object.prototype.hasOwnProperty.call(STATUS, v);
+const opts = (map, sel) => Object.entries(map).map(([k,v]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+
+async function sb(path, {method = 'GET', body, prefer} = {}){
+  const headers = {apikey: SB_KEY, 'Content-Type': 'application/json'};
+  if(prefer) headers.Prefer = prefer;
+  let res;
+  try{
+    res = await fetch(`${SB_URL}/rest/v1/${path}`, {method, headers, body: body === undefined ? undefined : JSON.stringify(body)});
+  }catch{
+    throw new Error('sem conexão com o servidor');
+  }
+  if(!res.ok){
+    const t = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status}${t ? ': ' + t.slice(0,160) : ''}`);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+async function loadAll(){
+  const [tipos, itens] = await Promise.all([
+    sb('reparos_tipos?select=id,label,plural,icon,bg&order=created_at.asc'),
+    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas&order=entrada.desc')
+  ]);
+  TIPO = Object.fromEntries(tipos.map(t => [t.id, {label:t.label, plural:t.plural, icon:t.icon, bg:t.bg}]));
+  items = itens;
+}
+
+async function createItem(data){
+  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas', {method:'POST', body:data, prefer:'return=representation'});
+  items.unshift(rows[0]);
+}
+
+async function updateItem(id, patch){
+  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas`, {method:'PATCH', body:patch, prefer:'return=representation'});
+  if(!rows || !rows.length) throw new Error('registro não encontrado');
+  items = items.map(i => i.id === id ? rows[0] : i);
+}
+
+async function deleteItem(id){
+  await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}`, {method:'DELETE'});
+  items = items.filter(i => i.id !== id);
+}
+
+async function run(fn, ok){
+  try{
+    await fn();
+    if(ok) toast(ok);
+    return true;
+  }catch(err){
+    toast('Erro: ' + err.message);
+    return false;
+  }finally{
+    render();
+  }
+}
+
+const ui = {tab:'abertos',tipo:'todos',situacao:'todos',q:'',confirmDel:null,confirmClear:false,editing:null};
+
+function visible(){
+  return items.filter(i => {
+    const enc = ENCERRADOS.includes(i.situacao);
+    if(ui.tab === 'abertos' && enc) return false;
+    if(ui.tab === 'encerrados' && !enc) return false;
+    if(ui.tipo !== 'todos' && i.tipo !== ui.tipo) return false;
+    if(ui.situacao !== 'todos' && i.situacao !== ui.situacao) return false;
+    if(ui.q && !`${i.serie} ${i.marca} ${i.modelo} ${i.cliente} ${i.defeito} ${i.notas}`.toLowerCase().includes(ui.q)) return false;
+    return true;
+  }).sort((a,b) => String(b.entrada).localeCompare(String(a.entrada)));
+}
+
+function row(i){
+  const s = STATUS[i.situacao] || {cls:'', label:i.situacao};
+  const enc = ENCERRADOS.includes(i.situacao);
+  const t = TIPO[i.tipo] || {label:i.tipo, icon:'❔', bg:'#64748B'};
+  const cell = (f, html, cls = '') => `<td class="ed ${cls}" data-edit="${f}" data-id="${esc(i.id)}" title="Duplo clique para editar">${html}</td>`;
+  return `<tr>
+    ${cell('serie', esc(i.serie) || '—')}
+    <td><select class="cell-select" style="font-weight:500" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
+    ${cell('marca', `<span class="ico" style="background:${t.bg}">${t.icon}</span>${esc(i.marca)}`)}
+    ${cell('modelo', esc(i.modelo), 'wrap')}
+    ${cell('cliente', esc(i.cliente), 'wrap')}
+    ${cell('defeito', esc(i.defeito), 'wrap')}
+    ${cell('entrada', fmtData(i.entrada))}
+    <td><select class="cell-select ${s.cls}" data-sel="situacao" data-id="${esc(i.id)}">${opts(STATUS, i.situacao)}</select></td>
+    ${cell('notas', esc(i.notas) || '—', 'wrap')}
+    <td><div class="acts">
+      <button class="btn-sm" data-act="editar" data-id="${esc(i.id)}">Editar</button>
+      <button class="btn-sm" data-act="encerrar" data-id="${esc(i.id)}" ${enc ? 'disabled' : ''}>Encerrar</button>
+      <button class="btn-sm danger" data-act="excluir" data-id="${esc(i.id)}">${ui.confirmDel === i.id ? 'Confirmar' : 'Excluir'}</button>
+    </div></td>
+  </tr>`;
+}
+
+function chipList(attr, entries){
+  return entries.map(([k,label,n]) =>
+    `<button class="chip ${ui[attr] === k ? 'active' : ''}" data-f="${attr}" data-v="${esc(k)}"><span>${esc(label)}</span><span class="cnt">${n}</span></button>`
+  ).join('');
+}
+
+function render(){
+  const abertos = items.filter(i => !ENCERRADOS.includes(i.situacao)).length;
+  $('#pillOpen').textContent = `${abertos} em aberto`;
+  $('#sbTipo').innerHTML = chipList('tipo', [
+    ['todos','📦 Todos',items.length],
+    ...Object.entries(TIPO).map(([k,t]) => [k, `${t.icon} ${t.plural}`, items.filter(i => i.tipo === k).length])
+  ]);
+  $('#sbSit').innerHTML = chipList('situacao', [
+    ['todos','Todas',items.length],
+    ...Object.entries(STATUS).map(([k,s]) => [k, s.label, items.filter(i => i.situacao === k).length])
+  ]);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+  const list = visible();
+  $('#count').innerHTML = `<b>${list.length}</b> de ${items.length} registro(s)`;
+  $('#rows').innerHTML = list.length
+    ? list.map(row).join('')
+    : `<tr><td colspan="10" class="empty">Nenhum equipamento nesta visão. Use “+ Novo equipamento”.</td></tr>`;
+  const concluidos = items.filter(i => i.situacao === 'concluido').length;
+  $('#menuLimpar').textContent = ui.confirmClear ? `⚠️ Confirmar remoção (${concluidos})` : '🧹 Remover concluídos';
+}
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function closeModal(){ $('#ov').classList.remove('open'); }
+
+async function commitField(id, f, raw){
+  const v = raw.trim();
+  if(REQUIRED.includes(f) && !v){ toast('Este campo não pode ficar vazio'); return false; }
+  if(f === 'entrada' && !isDate(v)){ toast('Data inválida'); return false; }
+  return run(() => updateItem(id, {[f]: v}), 'Campo atualizado');
+}
+
+function startEdit(td){
+  const id = td.dataset.id, f = td.dataset.edit;
+  const it = items.find(i => i.id === id);
+  if(!it || ui.editing) return;
+  ui.editing = {id, f};
+  const inp = document.createElement('input');
+  inp.className = 'cell-input';
+  inp.type = f === 'entrada' ? 'date' : 'text';
+  inp.maxLength = f === 'notas' ? 500 : 200;
+  inp.value = it[f] ?? '';
+  td.innerHTML = '';
+  td.appendChild(inp);
+  inp.focus();
+  if(inp.type === 'text') inp.select();
+  let done = false;
+  const finish = async save => {
+    if(done) return;
+    done = true;
+    ui.editing = null;
+    if(save) await commitField(id, f, inp.value);
+    render();
+  };
+  inp.addEventListener('keydown', e => {
+    if(e.key === 'Enter' && f !== 'notas'){ e.preventDefault(); finish(true); }
+    if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+
+function openForm(it){
+  const primeiro = Object.keys(TIPO)[0] || '';
+  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',cliente:'',defeito:'',situacao:'aguardando_avaliacao',entrada:todayIso(),notas:''};
+  $('#modal').innerHTML = `
+    <h2>${it ? 'Editar equipamento' : 'Novo equipamento'}</h2>
+    <form id="form" novalidate>
+      <div class="grid2">
+        <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo">${opts(TIPO, v.tipo)}</select></div>
+        <div class="field"><label for="f-sit">Situação</label><select id="f-sit">${opts(STATUS, v.situacao)}</select></div>
+        <div class="field"><label for="f-marca">Marca *</label><input id="f-marca" maxlength="60" value="${esc(v.marca)}"></div>
+        <div class="field"><label for="f-modelo">Modelo *</label><input id="f-modelo" maxlength="80" value="${esc(v.modelo)}"></div>
+        <div class="field"><label for="f-serie">Ticket</label><input id="f-serie" maxlength="60" value="${esc(v.serie)}"></div>
+        <div class="field"><label for="f-entrada">Data de entrada *</label><input type="date" id="f-entrada" value="${esc(v.entrada)}"></div>
+        <div class="field full"><label for="f-cliente">Cliente / local *</label><input id="f-cliente" maxlength="120" value="${esc(v.cliente)}"></div>
+        <div class="field full"><label for="f-defeito">Defeito relatado *</label><input id="f-defeito" maxlength="200" value="${esc(v.defeito)}"></div>
+        <div class="field full"><label for="f-notas">Observações</label><textarea id="f-notas" rows="3" maxlength="500">${esc(v.notas)}</textarea></div>
+      </div>
+      <div class="err" id="ferr"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">${it ? 'Salvar alterações' : 'Cadastrar'}</button>
+      </div>
+    </form>`;
+  $('#ov').classList.add('open');
+  $('#form').addEventListener('submit', e => { e.preventDefault(); saveForm(it ? it.id : null); });
+  $('#modal').querySelector('[data-close]').addEventListener('click', closeModal);
+  setTimeout(() => $('#f-marca').focus(), 0);
+}
+
+async function saveForm(id){
+  const g = s => $(s).value.trim();
+  const data = {
+    tipo:g('#f-tipo'), situacao:g('#f-sit'), marca:g('#f-marca'), modelo:g('#f-modelo'),
+    serie:g('#f-serie'), entrada:g('#f-entrada'), cliente:g('#f-cliente'),
+    defeito:g('#f-defeito'), notas:$('#f-notas').value.trim()
+  };
+  const err = $('#ferr');
+  if(!isTipo(data.tipo) || !isSit(data.situacao)){ err.textContent = 'Tipo ou situação inválidos.'; return; }
+  if(!data.marca || !data.modelo || !data.cliente || !data.defeito){ err.textContent = 'Preencha os campos obrigatórios (*).'; return; }
+  if(!isDate(data.entrada)){ err.textContent = 'Informe uma data de entrada válida.'; return; }
+  const ok = await run(() => id ? updateItem(id, data) : createItem(data), id ? 'Alterações salvas' : 'Equipamento cadastrado');
+  if(ok) closeModal();
+}
+
+function slugTipo(label){
+  const base = label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30) || 'tipo';
+  let k = base, n = 2;
+  while(TIPO[k]) k = `${base.slice(0,27)}_${n++}`;
+  return k;
+}
+
+function openTipos(){
+  const total = Object.keys(TIPO).length;
+  const linhas = Object.entries(TIPO).map(([k, t]) => {
+    const n = items.filter(i => i.tipo === k).length;
+    const bloq = n > 0 || total < 2;
+    return `<div class="tipo-row"><span class="ico" style="background:${t.bg}">${esc(t.icon)}</span><div class="tipo-txt"><b>${esc(t.plural)}</b><small>${n} registro(s)</small></div><button type="button" class="btn-sm danger" data-del-tipo="${esc(k)}" ${bloq ? 'disabled' : ''} title="${n ? 'Possui registros' : 'Excluir tipo'}">Excluir</button></div>`;
+  }).join('');
+  $('#modal').innerHTML = `
+    <h2>Tipos de equipamento</h2>
+    <div class="tipo-list">${linhas}</div>
+    <form id="formTipo" novalidate>
+      <div class="grid2">
+        <div class="field"><label for="t-label">Nome no singular *</label><input id="t-label" maxlength="40" placeholder="Ex.: Compressor"></div>
+        <div class="field"><label for="t-plural">Nome no plural *</label><input id="t-plural" maxlength="40" placeholder="Ex.: Compressores"></div>
+        <div class="field"><label for="t-icon">Ícone (emoji)</label><input id="t-icon" maxlength="4" value="🔧"></div>
+        <div class="field"><label for="t-cor">Cor</label><select id="t-cor">${PALETA.map(c => `<option value="${c}">${c}</option>`).join('')}</select></div>
+      </div>
+      <div class="err" id="terr"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>Fechar</button>
+        <button type="submit" class="btn btn-primary">Adicionar tipo</button>
+      </div>
+    </form>`;
+  $('#ov').classList.add('open');
+  $('#modal').querySelector('[data-close]').addEventListener('click', closeModal);
+  $('#formTipo').addEventListener('submit', async e => {
+    e.preventDefault();
+    const label = $('#t-label').value.trim();
+    const plural = $('#t-plural').value.trim();
+    const icon = $('#t-icon').value.trim() || '🔧';
+    const bg = $('#t-cor').value;
+    const err = $('#terr');
+    if(!label || !plural){ err.textContent = 'Informe o nome no singular e no plural.'; return; }
+    if(Object.values(TIPO).some(t => t.label.toLowerCase() === label.toLowerCase())){ err.textContent = 'Já existe um tipo com esse nome.'; return; }
+    const id = slugTipo(label);
+    const ok = await run(async () => {
+      await sb('reparos_tipos', {method:'POST', body:{id, label, plural, icon, bg}, prefer:'return=minimal'});
+      TIPO = {...TIPO, [id]: {label, plural, icon, bg}};
+    }, 'Tipo cadastrado');
+    if(ok) openTipos();
+  });
+  $('#modal').querySelectorAll('[data-del-tipo]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.delTipo;
+    if(items.some(i => i.tipo === k) || Object.keys(TIPO).length < 2) return;
+    const ok = await run(async () => {
+      await sb(`reparos_tipos?id=eq.${encodeURIComponent(k)}`, {method:'DELETE'});
+      const rest = {...TIPO};
+      delete rest[k];
+      TIPO = rest;
+      if(ui.tipo === k) ui.tipo = 'todos';
+    }, 'Tipo excluído');
+    if(ok) openTipos();
+  }));
+}
+
+async function copyList(){
+  const list = visible();
+  if(!list.length){ toast('Nada para copiar'); return; }
+  const linhas = [
+    'Ticket | Tipo | Marca | Modelo | Cliente | Defeito | Entrada | Situação',
+    ...list.map(i => [
+      i.serie || '—', (TIPO[i.tipo] || {label:i.tipo}).label, i.marca, i.modelo, i.cliente, i.defeito, fmtData(i.entrada), (STATUS[i.situacao] || {label:i.situacao}).label
+    ].join(' | '))
+  ].join('\n');
+  try{
+    await navigator.clipboard.writeText(linhas);
+    toast(`${list.length} linha(s) copiada(s)`);
+  }catch{
+    toast('Cópia bloqueada neste navegador');
+  }
+}
+
+async function handleAct(act, id){
+  const it = items.find(i => i.id === id);
+  if(!it) return;
+  if(act === 'editar'){
+    openForm(it);
+    return;
+  }
+  if(act === 'encerrar'){
+    if(ENCERRADOS.includes(it.situacao)) return;
+    ui.confirmDel = null;
+    await run(() => updateItem(id, {situacao:'concluido'}), 'Equipamento encerrado');
+    return;
+  }
+  if(act === 'excluir'){
+    if(ui.confirmDel === id){
+      ui.confirmDel = null;
+      await run(() => deleteItem(id), 'Equipamento excluído');
+    }else{
+      ui.confirmDel = id;
+      render();
+      setTimeout(() => { if(ui.confirmDel === id){ ui.confirmDel = null; render(); } }, 4000);
+    }
+  }
+}
+
+async function handleMenu(menu){
+  if(menu === 'novo') openForm(null);
+  else if(menu === 'tipos') openTipos();
+  else if(menu === 'copiar') copyList();
+  else if(menu === 'recarregar'){
+    await run(() => loadAll(), 'Dados atualizados');
+  }
+  else if(menu === 'limpar'){
+    if(!ui.confirmClear){
+      ui.confirmClear = true;
+      render();
+      setTimeout(() => { ui.confirmClear = false; render(); }, 4000);
+      return;
+    }
+    ui.confirmClear = false;
+    const n = items.filter(i => i.situacao === 'concluido').length;
+    await run(async () => {
+      await sb('reparos_equipamentos?situacao=eq.concluido', {method:'DELETE'});
+      items = items.filter(i => i.situacao !== 'concluido');
+    }, `${n} concluído(s) removido(s)`);
+  }
+}
+
+document.addEventListener('dblclick', e => {
+  const td = e.target.closest('td[data-edit]');
+  if(td && !ui.editing) startEdit(td);
+});
+
+document.addEventListener('change', async e => {
+  const s = e.target.closest('select[data-sel]');
+  if(!s) return;
+  const f = s.dataset.sel;
+  const v = s.value;
+  if((f === 'tipo' && !isTipo(v)) || (f === 'situacao' && !isSit(v))) return;
+  await run(() => updateItem(s.dataset.id, {[f]: v}), 'Atualizado');
+});
+
+document.addEventListener('click', async e => {
+  if(ui.editing && e.target.closest('.cell-input')) return;
+  let changed = false;
+  const f = e.target.closest('[data-f]');
+  if(f){
+    const attr = f.dataset.f, v = f.dataset.v;
+    ui[attr] = (ui[attr] === v && v !== 'todos') ? 'todos' : v;
+    changed = true;
+  }
+  const tab = e.target.closest('[data-tab]');
+  if(tab){ ui.tab = tab.dataset.tab; changed = true; }
+  const menu = e.target.closest('[data-menu]');
+  if(menu){
+    document.getElementById('sidebar').classList.remove('open');
+    await handleMenu(menu.dataset.menu);
+    changed = true;
+  }
+  const act = e.target.closest('[data-act]');
+  if(act){ await handleAct(act.dataset.act, act.dataset.id); changed = true; }
+  if(changed) render();
+});
+
+$('#q').addEventListener('input', e => { ui.q = e.target.value.trim().toLowerCase(); render(); });
+$('#burger').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+$('#ov').addEventListener('click', e => { if(e.target.id === 'ov') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !ui.editing) closeModal(); });
+
+function tick(){ $('#clock').textContent = new Date().toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'}); }
+tick();
+setInterval(tick, 30000);
+
+render();
+run(() => loadAll(), null);
+</script>
+</body>
+</html>
