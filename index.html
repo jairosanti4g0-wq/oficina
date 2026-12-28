@@ -132,7 +132,7 @@ tbody td.ed:hover{background:var(--accent-soft)}
     <button class="menu-item" data-menu="tipos">🏷️ Tipos de equipamento</button>
     <button class="menu-item" data-menu="copiar">📋 Copiar lista</button>
     <button class="menu-item" data-menu="recarregar">🔄 Atualizar dados</button>
-    <button class="menu-item" data-menu="limpar" id="menuLimpar">🧹 Remover concluídos</button>
+    <button class="menu-item" data-menu="limpar" id="menuLimpar">🧹 Remover encerrados</button>
     <div class="sb-foot">
       <span class="pill-status" id="pillOpen">Carregando…</span>
       <div class="appname">Reparos v2.0<small>Bombas de vácuo e impressoras</small></div>
@@ -197,10 +197,9 @@ const STATUS = {
   em_everaldo:{label:'Em Everaldo',cls:'st-info'},
   aguardando_teste_pos_reparo:{label:'Aguardando teste pós-reparo',cls:'st-warn'},
   liberada_para_instalacao:{label:'Liberada para instalação',cls:'st-ok'},
-  concluido:{label:'Concluído',cls:'st-ok'},
   sem_reparo:{label:'Sem reparo',cls:'st-bad'}
 };
-const ENCERRADOS = ['concluido','sem_reparo'];
+const ENCERRADOS = ['liberada_para_instalacao','sem_reparo'];
 const REQUIRED = ['marca','modelo','cliente','defeito','entrada'];
 
 let TIPO = {};
@@ -330,8 +329,8 @@ function render(){
   $('#rows').innerHTML = list.length
     ? list.map(row).join('')
     : `<tr><td colspan="10" class="empty">Nenhum equipamento nesta visão. Use “+ Novo equipamento”.</td></tr>`;
-  const concluidos = items.filter(i => i.situacao === 'concluido').length;
-  $('#menuLimpar').textContent = ui.confirmClear ? `⚠️ Confirmar remoção (${concluidos})` : '🧹 Remover concluídos';
+  const concluidos = items.filter(i => ENCERRADOS.includes(i.situacao)).length;
+  $('#menuLimpar').textContent = ui.confirmClear ? `⚠️ Confirmar remoção (${concluidos})` : '🧹 Remover encerrados';
 }
 
 function toast(msg){
@@ -514,7 +513,7 @@ async function handleAct(act, id){
   if(act === 'encerrar'){
     if(ENCERRADOS.includes(it.situacao)) return;
     ui.confirmDel = null;
-    await run(() => updateItem(id, {situacao:'concluido'}), 'Equipamento encerrado');
+    await run(() => updateItem(id, {situacao:'liberada_para_instalacao'}), 'Equipamento encerrado');
     return;
   }
   if(act === 'excluir'){
@@ -544,10 +543,10 @@ async function handleMenu(menu){
       return;
     }
     ui.confirmClear = false;
-    const n = items.filter(i => i.situacao === 'concluido').length;
+    const n = items.filter(i => ENCERRADOS.includes(i.situacao)).length;
     await run(async () => {
-      await sb('reparos_equipamentos?situacao=eq.concluido', {method:'DELETE'});
-      items = items.filter(i => i.situacao !== 'concluido');
+      await sb(`reparos_equipamentos?situacao=in.(${ENCERRADOS.join(',')})`, {method:'DELETE'});
+      items = items.filter(i => !ENCERRADOS.includes(i.situacao));
     }, `${n} concluído(s) removido(s)`);
   }
 }
