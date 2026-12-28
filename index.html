@@ -173,7 +173,6 @@ select.cell-select[data-sel="situacao"]{max-width:124px;text-overflow:ellipsis;w
               <th>Defeito relatado</th>
               <th>Entrada</th>
               <th>Situação</th>
-              <th>Observações</th>
               <th>Ações</th>
             </tr>
           </thead>
@@ -233,7 +232,7 @@ async function sb(path, {method = 'GET', body, prefer} = {}){
 async function loadAll(){
   const [tipos, itens] = await Promise.all([
     sb('reparos_tipos?select=id,label,plural,icon,bg&order=created_at.asc'),
-    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem&order=ordem.asc.nullslast,entrada.desc')
+    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,ordem&order=ordem.asc.nullslast,entrada.desc')
   ]);
   TIPO = Object.fromEntries(tipos.map(t => [t.id, {label:t.label, plural:t.plural, icon:t.icon, bg:t.bg}]));
   items = itens;
@@ -241,12 +240,12 @@ async function loadAll(){
 
 async function createItem(data){
   data = {...data, ordem: Math.min(0, ...items.map(i => i.ordem ?? 0)) - 1};
-  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem', {method:'POST', body:data, prefer:'return=representation'});
+  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,ordem', {method:'POST', body:data, prefer:'return=representation'});
   items.unshift(rows[0]);
 }
 
 async function updateItem(id, patch){
-  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem`, {method:'PATCH', body:patch, prefer:'return=representation'});
+  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,ordem`, {method:'PATCH', body:patch, prefer:'return=representation'});
   if(!rows || !rows.length) throw new Error('registro não encontrado');
   items = items.map(i => i.id === id ? rows[0] : i);
 }
@@ -278,7 +277,7 @@ function visible(){
     if(ui.tab === 'encerrados' && !enc) return false;
     if(ui.tipo !== 'todos' && i.tipo !== ui.tipo) return false;
     if(ui.situacao !== 'todos' && i.situacao !== ui.situacao) return false;
-    if(ui.q && !`${i.serie} ${i.numero_serie} ${i.marca} ${i.modelo} ${i.cliente} ${i.defeito} ${i.notas}`.toLowerCase().includes(ui.q)) return false;
+    if(ui.q && !`${i.serie} ${i.numero_serie} ${i.marca} ${i.modelo} ${i.cliente} ${i.defeito}`.toLowerCase().includes(ui.q)) return false;
     return true;
   }).sort((a,b) => String(b.entrada).localeCompare(String(a.entrada)));
 }
@@ -298,7 +297,6 @@ function row(i){
     ${cell('defeito', `<div class="clamp">${esc(i.defeito)}</div>`, 'wrap col-texto')}
     ${cell('entrada', fmtData(i.entrada))}
     <td><select class="cell-select ${s.cls}" data-sel="situacao" data-id="${esc(i.id)}">${opts(STATUS, i.situacao)}</select></td>
-    ${cell('notas', `<div class="clamp">${esc(i.notas) || '—'}</div>`, 'wrap col-obs')}
     <td><div class="acts">
       <button class="btn-sm" data-act="etiqueta" data-id="${esc(i.id)}" title="Imprimir etiqueta">🏷️</button>
       <button class="btn-sm" data-act="editar" data-id="${esc(i.id)}">Editar</button>
@@ -366,7 +364,7 @@ function startEdit(td){
   const inp = document.createElement('input');
   inp.className = 'cell-input';
   inp.type = f === 'entrada' ? 'date' : 'text';
-  inp.maxLength = f === 'notas' ? 500 : 200;
+  inp.maxLength = 200;
   inp.value = it[f] ?? '';
   td.innerHTML = '';
   td.appendChild(inp);
@@ -381,7 +379,7 @@ function startEdit(td){
     render();
   };
   inp.addEventListener('keydown', e => {
-    if(e.key === 'Enter' && f !== 'notas'){ e.preventDefault(); finish(true); }
+    if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
     if(e.key === 'Escape'){ e.preventDefault(); finish(false); }
   });
   inp.addEventListener('blur', () => finish(true));
@@ -389,7 +387,7 @@ function startEdit(td){
 
 function openForm(it){
   const primeiro = Object.keys(TIPO)[0] || '';
-  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_envio_everaldo',entrada:todayIso(),notas:''};
+  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_envio_everaldo',entrada:todayIso()};
   $('#modal').innerHTML = `
     <h2>${it ? 'Editar equipamento' : 'Novo equipamento'}</h2>
     <form id="form" novalidate>
@@ -403,7 +401,6 @@ function openForm(it){
         <div class="field"><label for="f-entrada">Data de entrada *</label><input type="date" id="f-entrada" value="${esc(v.entrada)}"></div>
         <div class="field full"><label for="f-cliente">Cliente / local *</label><input id="f-cliente" maxlength="120" value="${esc(v.cliente)}"></div>
         <div class="field full"><label for="f-defeito">Defeito relatado *</label><input id="f-defeito" maxlength="200" value="${esc(v.defeito)}"></div>
-        <div class="field full"><label for="f-notas">Observações</label><textarea id="f-notas" rows="3" maxlength="500">${esc(v.notas)}</textarea></div>
       </div>
       <div class="err" id="ferr"></div>
       <div class="modal-actions">
@@ -422,7 +419,7 @@ async function saveForm(id){
   const data = {
     tipo:g('#f-tipo'), situacao:g('#f-sit'), marca:g('#f-marca'), modelo:g('#f-modelo'),
     serie:g('#f-serie'), numero_serie:g('#f-numero-serie'), entrada:g('#f-entrada'), cliente:g('#f-cliente'),
-    defeito:g('#f-defeito'), notas:$('#f-notas').value.trim()
+    defeito:g('#f-defeito')
   };
   const err = $('#ferr');
   if(!isTipo(data.tipo) || !isSit(data.situacao)){ err.textContent = 'Tipo ou situação inválidos.'; return; }
