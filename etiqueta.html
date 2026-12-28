@@ -37,6 +37,7 @@
 <body>
 <div class="toolbar">
   <button id="imprimir" type="button">Imprimir</button>
+  <span id="modo" style="font-size:12px;color:#334155;font-weight:600"></span>
   <label>Quantidade <input id="qtd" type="number" min="1" max="500" value="1"></label>
   <button id="exemplo" class="sec" type="button">Usar exemplo</button>
   <small>Folha A4 Pimaco · 18 etiquetas (63,5 × 46,6 mm) · Em Imprimir: escala 100%, sem cabeçalho e rodapé, margens: nenhuma.</small>
@@ -76,6 +77,13 @@
     cliente:'HOSPITAL JESUS PEQUENINO', defeito:'vazamento de água, selo mecânico desgastado'
   };
 
+  function lotePorStorage(){
+    try{
+      const lista = JSON.parse(localStorage.getItem('reparos_etiquetas_lote') || '[]');
+      return Array.isArray(lista) && lista.length ? lista : null;
+    }catch{ return null; }
+  }
+
   function dadosDaUrl(){
     const p = new URLSearchParams(location.search);
     if(![...p.keys()].length) return null;
@@ -85,11 +93,18 @@
     };
   }
 
-  // Gera folhas de 18 posições: a etiqueta é repetida "quantidade" vezes e as posições restantes ficam vazias.
+  // Lote: uma etiqueta por equipamento selecionado, empacotadas nas folhas de 18.
+  // Avulso: a mesma etiqueta repetida "quantidade" vezes.
   function render(dados){
-    const qtd = Math.min(500, Math.max(1, parseInt(document.getElementById('qtd').value, 10) || 1));
-    const total = Math.ceil(qtd / POR_FOLHA) * POR_FOLHA;
-    const celulas = Array.from({length: total}, (_, i) => i < qtd ? etiqueta(dados) : '<div class="cell vazio"></div>');
+    let celulas;
+    if(Array.isArray(dados)){
+      const total = Math.ceil(dados.length / POR_FOLHA) * POR_FOLHA;
+      celulas = Array.from({length: total}, (_, i) => i < dados.length ? etiqueta(dados[i]) : '<div class="cell vazio"></div>');
+    }else{
+      const qtd = Math.min(500, Math.max(1, parseInt(document.getElementById('qtd').value, 10) || 1));
+      const total = Math.ceil(qtd / POR_FOLHA) * POR_FOLHA;
+      celulas = Array.from({length: total}, (_, i) => i < qtd ? etiqueta(dados) : '<div class="cell vazio"></div>');
+    }
     const paginas = [];
     for(let i = 0; i < celulas.length; i += POR_FOLHA){
       paginas.push(`<section class="page">${celulas.slice(i, i + POR_FOLHA).join('')}</section>`);
@@ -97,10 +112,16 @@
     document.getElementById('paginas').innerHTML = paginas.join('');
   }
 
-  let atual = dadosDaUrl() || exemplo;
+  const ehLote = new URLSearchParams(location.search).has('lote');
+  let atual = ehLote ? lotePorStorage() || [exemplo] : (dadosDaUrl() || exemplo);
+  if(ehLote){
+    document.getElementById('qtd').closest('label').style.display = 'none';
+    document.getElementById('exemplo').style.display = 'none';
+    document.getElementById('modo').textContent = `Lote: ${atual.length} etiqueta(s) · ${Math.ceil(atual.length / POR_FOLHA)} folha(s) A4`;
+  }
   render(atual);
   document.getElementById('imprimir').addEventListener('click', () => window.print());
-  document.getElementById('qtd').addEventListener('change', () => render(atual));
+  document.getElementById('qtd').addEventListener('change', () => { if(!ehLote) render(atual); });
   document.getElementById('exemplo').addEventListener('click', () => { atual = exemplo; render(atual); });
 })();
 </script>

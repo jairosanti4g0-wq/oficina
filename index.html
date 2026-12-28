@@ -154,6 +154,9 @@ select.cell-select[data-sel="situacao"]{max-width:124px;text-overflow:ellipsis;w
       <input class="search" id="q" type="search" placeholder="Buscar marca, modelo, ticket, cliente, defeito…">
       <span class="count-line" id="count"></span>
       <span class="spacer"></span>
+      <button class="btn" id="btnSelVis" type="button">☑ Selecionar visíveis</button>
+      <button class="btn" id="btnClearSel" type="button">Limpar seleção</button>
+      <button class="btn" id="btnPrintSel" type="button" disabled>🏷️ Imprimir selecionadas (<span id="nSel">0</span>)</button>
       <button class="btn btn-primary" data-menu="novo">+ Novo equipamento</button>
     </div>
 
@@ -268,7 +271,7 @@ async function run(fn, ok){
   }
 }
 
-const ui = {tab:'todos',tipo:'todos',situacao:'todos',q:'',confirmDel:null,confirmClear:false,editing:null};
+const ui = {tab:'todos',tipo:'todos',situacao:'todos',q:'',confirmDel:null,confirmClear:false,editing:null,sel:new Set()};
 
 function visible(){
   return items.filter(i => {
@@ -298,6 +301,7 @@ function row(i){
     ${cell('entrada', fmtData(i.entrada))}
     <td><select class="cell-select ${s.cls}" data-sel="situacao" data-id="${esc(i.id)}">${opts(STATUS, i.situacao)}</select></td>
     <td><div class="acts">
+      <input type="checkbox" class="sel-cb" data-pick="${esc(i.id)}" title="Selecionar para etiqueta" ${ui.sel.has(i.id) ? 'checked' : ''}>
       <button class="btn-sm" data-act="etiqueta" data-id="${esc(i.id)}" title="Imprimir etiqueta">🏷️</button>
       <button class="btn-sm" data-act="editar" data-id="${esc(i.id)}">Editar</button>
       <button class="btn-sm" data-act="encerrar" data-id="${esc(i.id)}" ${enc ? 'disabled' : ''}>Encerrar</button>
@@ -335,6 +339,9 @@ function render(){
   setHtml($('#rows'), list.length
     ? list.map(row).join('')
     : `<tr><td colspan="10" class="empty">Nenhum equipamento nesta visão. Use “+ Novo equipamento”.</td></tr>`);
+  const nSel = items.filter(i => ui.sel.has(i.id)).length;
+  $('#nSel').textContent = nSel;
+  $('#btnPrintSel').disabled = nSel === 0;
   const concluidos = items.filter(i => ENCERRADOS.includes(i.situacao)).length;
   $('#menuLimpar').textContent = ui.confirmClear ? `⚠️ Confirmar remoção (${concluidos})` : '🧹 Remover encerrados';
 }
@@ -648,9 +655,26 @@ document.addEventListener('click', async e => {
     await handleMenu(menu.dataset.menu);
     changed = true;
   }
+  if(e.target.matches('.sel-cb')){
+    const id = e.target.dataset.pick;
+    if(e.target.checked) ui.sel.add(id); else ui.sel.delete(id);
+    changed = true;
+  }
   const act = e.target.closest('[data-act]');
   if(act){ await handleAct(act.dataset.act, act.dataset.id); changed = true; }
   if(changed) render();
+});
+
+$('#btnSelVis').addEventListener('click', () => { visible().forEach(i => ui.sel.add(i.id)); render(); });
+$('#btnClearSel').addEventListener('click', () => { ui.sel.clear(); render(); });
+$('#btnPrintSel').addEventListener('click', () => {
+  const recs = items.filter(i => ui.sel.has(i.id)).map(i => ({
+    ticket:i.serie||'', tipo:(TIPO[i.tipo]||{label:i.tipo}).label, marca:i.marca||'', modelo:i.modelo||'',
+    numero_serie:i.numero_serie||'', entrada:fmtData(i.entrada), cliente:i.cliente||'', defeito:i.defeito||''
+  }));
+  if(!recs.length){ toast('Selecione ao menos um equipamento'); return; }
+  localStorage.setItem('reparos_etiquetas_lote', JSON.stringify(recs));
+  window.open('etiqueta.html?lote=1', '_blank', 'noopener');
 });
 
 $('#q').addEventListener('input', e => { ui.q = e.target.value.trim().toLowerCase(); render(); });
