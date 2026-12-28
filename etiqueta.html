@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Etiqueta de reparo — Pimaco A4 (18 por folha)</title>
+<title>Etiquetas de reparo — Pimaco A4 (18 por folha)</title>
 <style>
   :root { --cols: 3; --rows: 6; --lw: 63.5mm; --lh: 46.6mm; --mx: 9.75mm; --my: 8.7mm; }
   @page { size: A4; margin: 0; }
@@ -26,9 +26,21 @@
   .valor { font-size: 7.5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .full { grid-column: 1 / -1; }
   .rodape { font-size: 7pt; color: #374151; border-top: 0.2mm solid #9ca3af; padding-top: 0.8mm; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
+  .editor { max-width: 920px; margin: 14px auto 0; background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+  .editor[hidden] { display: none; }
+  .editor-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .folha h3 { font-size: 13px; margin: 10px 0 6px; color: #1E293B; }
+  .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pos { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; background: #f8fafc; display: flex; flex-direction: column; gap: 4px; }
+  .pos.off { background: #e5e7eb; }
+  .pos-n { font-size: 11px; font-weight: 700; color: #475569; }
+  .pos select { width: 100%; font-size: 11px; padding: 3px; border-radius: 6px; border: 1px solid #cbd5e1; }
+  .pos select:disabled { background: #e5e7eb; }
+  .blk { font-size: 11px; color: #475569; display: flex; gap: 4px; align-items: center; }
+  .toolbar button:disabled { opacity: .45; cursor: not-allowed; }
   @media print {
     html, body { background: #fff; }
-    .toolbar { display: none; }
+    .toolbar, .editor { display: none; }
     .page { margin: 0; box-shadow: none; page-break-after: always; }
     .page:last-child { page-break-after: auto; }
   }
@@ -38,10 +50,17 @@
 <div class="toolbar">
   <button id="imprimir" type="button">Imprimir</button>
   <span id="modo" style="font-size:12px;color:#334155;font-weight:600"></span>
+  <button id="auto" class="sec" type="button">Preencher automaticamente</button>
+  <button id="maisFolha" class="sec" type="button">+ Folha</button>
+  <button id="limpar" class="sec" type="button">Limpar posições</button>
   <label>Quantidade <input id="qtd" type="number" min="1" max="500" value="1"></label>
   <button id="exemplo" class="sec" type="button">Usar exemplo</button>
   <small>Folha A4 Pimaco · 18 etiquetas (63,5 × 46,6 mm) · Em Imprimir: escala 100%, sem cabeçalho e rodapé, margens: nenhuma.</small>
 </div>
+<section id="editor" class="editor" hidden>
+  <div class="editor-acoes"><strong style="font-size:13px">Posições na folha</strong><small style="font-size:12px;color:#475569">Escolha a etiqueta de cada posição. Marque "já usada" nas posições ocupadas para pular.</small></div>
+  <div id="folhas"></div>
+</section>
 <main id="paginas"></main>
 <script>
 (() => {
@@ -95,42 +114,133 @@
     };
   }
 
-  // Lote: uma etiqueta por equipamento selecionado, empacotadas nas folhas de 18.
-  // Avulso: a mesma etiqueta repetida "quantidade" vezes.
-  function render(dados){
-    let celulas;
-    if(Array.isArray(dados)){
-      const total = Math.ceil(dados.length / POR_FOLHA) * POR_FOLHA;
-      celulas = Array.from({length: total}, (_, i) => i < dados.length ? etiqueta(dados[i]) : '<div class="cell vazio"></div>');
-    }else{
-      const qtd = Math.min(500, Math.max(1, parseInt(document.getElementById('qtd').value, 10) || 1));
-      const total = Math.ceil(qtd / POR_FOLHA) * POR_FOLHA;
-      celulas = Array.from({length: total}, (_, i) => i < qtd ? etiqueta(dados) : '<div class="cell vazio"></div>');
-    }
+  const ehLote = new URLSearchParams(location.search).has('lote');
+  const el = id => document.getElementById(id);
+  let single = null;
+
+  // ---- Modo avulso: mesma etiqueta repetida "quantidade" vezes ----
+  function renderAvulso(dados){
+    const qtd = Math.min(500, Math.max(1, parseInt(el('qtd').value, 10) || 1));
+    const total = Math.ceil(qtd / POR_FOLHA) * POR_FOLHA;
+    const celulas = Array.from({length: total}, (_, i) => i < qtd ? etiqueta(dados) : '<div class="cell vazio"></div>');
     const paginas = [];
     for(let i = 0; i < celulas.length; i += POR_FOLHA){
       paginas.push(`<section class="page">${celulas.slice(i, i + POR_FOLHA).join('')}</section>`);
     }
-    document.getElementById('paginas').innerHTML = paginas.join('');
+    el('paginas').innerHTML = paginas.join('');
   }
 
-  const ehLote = new URLSearchParams(location.search).has('lote');
-  let atual = ehLote ? loteDaUrl() : (dadosDaUrl() || exemplo);
-  if(ehLote){
-    document.getElementById('qtd').closest('label').style.display = 'none';
-    document.getElementById('exemplo').style.display = 'none';
-    if(!atual){
-      document.getElementById('modo').textContent = 'Lote vazio: nenhuma etiqueta recebida. Feche esta aba, selecione os equipamentos e clique em "Imprimir selecionadas".';
-      document.getElementById('imprimir').disabled = true;
-      document.getElementById('paginas').innerHTML = '<p style="padding:24px;font-size:14px;color:#334155">Nenhum equipamento foi enviado para impressão.</p>';
-      return;
-    }
-    document.getElementById('modo').textContent = `Lote: ${atual.length} etiqueta(s) · ${Math.ceil(atual.length / POR_FOLHA)} folha(s) A4`;
+  // ---- Modo lote: editor de posições ----
+  // slots[i] = { bloqueada: boolean, rec: índice em lote | null }; 18 slots por folha, linha a linha.
+  let lote = null;
+  let slots = [];
+  const folhas = () => slots.length / POR_FOLHA;
+
+  function novaFolha(){
+    for(let i = 0; i < POR_FOLHA; i++) slots.push({bloqueada:false, rec:null});
   }
-  render(atual);
-  document.getElementById('imprimir').addEventListener('click', () => window.print());
-  document.getElementById('qtd').addEventListener('change', () => { if(!ehLote) render(atual); });
-  document.getElementById('exemplo').addEventListener('click', () => { atual = exemplo; render(atual); });
+
+  function preencherAutomatico(){
+    slots.forEach(s => { s.rec = null; });
+    let k = 0;
+    for(const s of slots){
+      if(s.bloqueada) continue;
+      if(k >= lote.length) break;
+      s.rec = k++;
+    }
+  }
+
+  function atualizaStatus(){
+    const usados = new Set(slots.map(s => s.rec).filter(r => r !== null));
+    const posicionadas = slots.filter(s => s.rec !== null).length;
+    const semPosicao = lote.length - usados.size;
+    el('modo').textContent = `Lote: ${lote.length} equipamento(s) · ${posicionadas} posição(ões) preenchida(s) · ${semPosicao} sem posição · ${folhas()} folha(s) A4`;
+    el('imprimir').disabled = posicionadas === 0;
+  }
+
+  function renderEditor(){
+    const opcoes = atual => '<option value="">— vazio —</option>' + lote.map((d, i) =>
+      `<option value="${i}" ${atual === i ? 'selected' : ''}>${esc(d.ticket)} · ${esc(d.marca)} ${esc(d.modelo)} · ${esc(d.cliente)}</option>`).join('');
+    let html = '';
+    for(let f = 0; f < folhas(); f++){
+      html += `<div class="folha"><h3>Folha ${f + 1}</h3><div class="mini">`;
+      for(let p = 0; p < POR_FOLHA; p++){
+        const idx = f * POR_FOLHA + p;
+        const s = slots[idx];
+        html += `<div class="pos ${s.bloqueada ? 'off' : ''}">
+          <div class="pos-n">Posição ${p + 1} (L${Math.floor(p / 3) + 1} C${(p % 3) + 1})</div>
+          <select data-slot="${idx}" ${s.bloqueada ? 'disabled' : ''}>${opcoes(s.rec)}</select>
+          <label class="blk"><input type="checkbox" data-bloq="${idx}" ${s.bloqueada ? 'checked' : ''}> já usada</label>
+        </div>`;
+      }
+      html += '</div></div>';
+    }
+    el('folhas').innerHTML = html;
+  }
+
+  function renderPaginas(){
+    const paginas = [];
+    for(let f = 0; f < folhas(); f++){
+      const celulas = slots.slice(f * POR_FOLHA, (f + 1) * POR_FOLHA)
+        .map(s => s.rec === null ? '<div class="cell vazio"></div>' : etiqueta(lote[s.rec]));
+      paginas.push(`<section class="page">${celulas.join('')}</section>`);
+    }
+    el('paginas').innerHTML = paginas.join('');
+  }
+
+  function renderLote(){
+    renderEditor();
+    renderPaginas();
+    atualizaStatus();
+  }
+
+  // ---- Inicialização ----
+  if(ehLote){
+    lote = loteDaUrl();
+    el('qtd').closest('label').style.display = 'none';
+    el('exemplo').style.display = 'none';
+    if(!lote){
+      el('modo').textContent = 'Lote vazio: nenhuma etiqueta recebida. Feche esta aba, selecione os equipamentos e clique em "Imprimir selecionadas".';
+      el('imprimir').disabled = true;
+      ['auto','maisFolha','limpar'].forEach(id => el(id).style.display = 'none');
+      el('paginas').innerHTML = '<p style="padding:24px;font-size:14px;color:#334155">Nenhum equipamento foi enviado para impressão.</p>';
+    }else{
+      el('editor').hidden = false;
+      const n = Math.max(1, Math.ceil(lote.length / POR_FOLHA));
+      for(let f = 0; f < n; f++) novaFolha();
+      preencherAutomatico();
+      renderLote();
+    }
+
+    el('auto').addEventListener('click', () => { preencherAutomatico(); renderLote(); });
+    el('maisFolha').addEventListener('click', () => { novaFolha(); renderLote(); });
+    el('limpar').addEventListener('click', () => { slots.forEach(s => { s.rec = null; }); renderLote(); });
+
+    el('folhas').addEventListener('change', e => {
+      const t = e.target;
+      if(t.matches('select[data-slot]')){
+        const v = t.value;
+        slots[Number(t.dataset.slot)].rec = v === '' ? null : Number(v);
+      }else if(t.matches('input[data-bloq]')){
+        const s = slots[Number(t.dataset.bloq)];
+        s.bloqueada = t.checked;
+        if(s.bloqueada) s.rec = null;
+      }else return;
+      renderLote();
+    });
+  }else{
+    single = dadosDaUrl() || exemplo;
+    el('editor').hidden = true;
+    el('auto').style.display = 'none';
+    el('maisFolha').style.display = 'none';
+    el('limpar').style.display = 'none';
+    el('modo').textContent = '';
+    renderAvulso(single);
+    el('qtd').addEventListener('change', () => renderAvulso(single));
+    el('exemplo').addEventListener('click', () => { single = exemplo; renderAvulso(single); });
+  }
+
+  el('imprimir').addEventListener('click', () => window.print());
 })();
 </script>
 </body>
