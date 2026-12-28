@@ -113,10 +113,16 @@
   }
 
   const ehLote = new URLSearchParams(location.search).has('lote');
-  let atual = ehLote ? lotePorStorage() || [exemplo] : (dadosDaUrl() || exemplo);
+  let atual = ehLote ? lotePorStorage() : (dadosDaUrl() || exemplo);
   if(ehLote){
     document.getElementById('qtd').closest('label').style.display = 'none';
     document.getElementById('exemplo').style.display = 'none';
+    if(!atual){
+      document.getElementById('modo').textContent = 'Lote vazio: nenhuma etiqueta recebida. Feche esta aba, selecione os equipamentos e clique em "Imprimir selecionadas".';
+      document.getElementById('imprimir').disabled = true;
+      document.getElementById('paginas').innerHTML = '<p style="padding:24px;font-size:14px;color:#334155">Nenhum equipamento foi enviado para impressão.</p>';
+      return;
+    }
     document.getElementById('modo').textContent = `Lote: ${atual.length} etiqueta(s) · ${Math.ceil(atual.length / POR_FOLHA)} folha(s) A4`;
   }
   render(atual);
