@@ -188,7 +188,6 @@ const SB_KEY = 'sb_publishable_Dvb9vUazwIXZlrFTbk6Rig__kTnaO1W';
 const PALETA = ['#1E5AA8','#7C3AED','#EA580C','#C026D3','#0F9D7A'];
 
 const STATUS = {
-  aguardando_avaliacao:{label:'Aguardando avaliação',cls:'st-blue'},
   aguardando_envio_everaldo:{label:'Aguardando envio para Everaldo',cls:'st-bad'},
   em_everaldo:{label:'Em Everaldo',cls:'st-warn'},
   aguardando_teste_pos_reparo:{label:'Aguardando teste pós-reparo',cls:'st-blue'},
@@ -376,7 +375,7 @@ function startEdit(td){
 
 function openForm(it){
   const primeiro = Object.keys(TIPO)[0] || '';
-  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_avaliacao',entrada:todayIso(),notas:''};
+  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_envio_everaldo',entrada:todayIso(),notas:''};
   $('#modal').innerHTML = `
     <h2>${it ? 'Editar equipamento' : 'Novo equipamento'}</h2>
     <form id="form" novalidate>
