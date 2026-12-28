@@ -77,9 +77,11 @@
     cliente:'HOSPITAL JESUS PEQUENINO', defeito:'vazamento de água, selo mecânico desgastado'
   };
 
-  function lotePorStorage(){
+  // Lote vem no fragmento da URL: localStorage não é compartilhado entre o iframe do hub e a nova aba.
+  function loteDaUrl(){
     try{
-      const lista = JSON.parse(localStorage.getItem('reparos_etiquetas_lote') || '[]');
+      const bruto = decodeURIComponent(location.hash.slice(1));
+      const lista = bruto ? JSON.parse(bruto) : null;
       return Array.isArray(lista) && lista.length ? lista : null;
     }catch{ return null; }
   }
@@ -113,7 +115,7 @@
   }
 
   const ehLote = new URLSearchParams(location.search).has('lote');
-  let atual = ehLote ? lotePorStorage() : (dadosDaUrl() || exemplo);
+  let atual = ehLote ? loteDaUrl() : (dadosDaUrl() || exemplo);
   if(ehLote){
     document.getElementById('qtd').closest('label').style.display = 'none';
     document.getElementById('exemplo').style.display = 'none';

@@ -743,8 +743,7 @@ $('#btnPrintSel').addEventListener('click', () => {
     numero_serie:i.numero_serie||'', entrada:fmtData(i.entrada), cliente:i.cliente||'', defeito:i.defeito||''
   }));
   if(!recs.length){ toast('Selecione ao menos um equipamento'); return; }
-  localStorage.setItem('reparos_etiquetas_lote', JSON.stringify(recs));
-  window.open('etiqueta.html?lote=1', '_blank', 'noopener');
+  window.open(`etiqueta.html?lote=1#${encodeURIComponent(JSON.stringify(recs))}`, '_blank', 'noopener');
 });
 
 $('#q').addEventListener('input', e => { ui.q = e.target.value.trim().toLowerCase(); render(); });
