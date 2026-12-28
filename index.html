@@ -64,9 +64,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .table-card{flex:1;min-height:0;background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
 .table-wrap{flex:1;overflow:auto}
 table{width:100%;border-collapse:collapse}
-thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:left;padding:11px 12px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
-tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
-tbody td.wrap{white-space:normal;min-width:200px}
+thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:left;padding:9px 10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;font-size:12.5px}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;max-width:100%}
+tbody td.col-texto{max-width:240px}
+tbody td.col-obs{max-width:200px;color:var(--muted)}
+tbody td.col-id{font-weight:600;letter-spacing:.02em}
+tbody td.wrap{white-space:normal}
 tbody tr:hover{background:#FAFBFD}
 tbody td.ed{cursor:text}
 tbody td.ed:hover{background:var(--accent-soft)}
@@ -282,16 +286,16 @@ function row(i){
   const t = TIPO[i.tipo] || {label:i.tipo, icon:'❔', bg:'#64748B'};
   const cell = (f, html, cls = '') => `<td class="ed ${cls}" data-edit="${f}" data-id="${esc(i.id)}" title="Duplo clique para editar">${html}</td>`;
   return `<tr>
-    ${cell('serie', esc(i.serie) || '—')}
+    ${cell('serie', esc(i.serie) || '—', 'col-id')}
     ${cell('numero_serie', esc(i.numero_serie) || '—')}
     <td><select class="cell-select" style="font-weight:500" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
     ${cell('marca', `<span class="ico" style="background:${t.bg}">${t.icon}</span>${esc(i.marca)}`)}
-    ${cell('modelo', esc(i.modelo), 'wrap')}
-    ${cell('cliente', esc(i.cliente), 'wrap')}
-    ${cell('defeito', esc(i.defeito), 'wrap')}
+    ${cell('modelo', esc(i.modelo))}
+    ${cell('cliente', `<div class="clamp">${esc(i.cliente)}</div>`, 'wrap col-texto')}
+    ${cell('defeito', `<div class="clamp">${esc(i.defeito)}</div>`, 'wrap col-texto')}
     ${cell('entrada', fmtData(i.entrada))}
     <td><select class="cell-select ${s.cls}" data-sel="situacao" data-id="${esc(i.id)}">${opts(STATUS, i.situacao)}</select></td>
-    ${cell('notas', esc(i.notas) || '—', 'wrap')}
+    ${cell('notas', `<div class="clamp">${esc(i.notas) || '—'}</div>`, 'wrap col-obs')}
     <td><div class="acts">
       <button class="btn-sm" data-act="editar" data-id="${esc(i.id)}">Editar</button>
       <button class="btn-sm" data-act="encerrar" data-id="${esc(i.id)}" ${enc ? 'disabled' : ''}>Encerrar</button>
