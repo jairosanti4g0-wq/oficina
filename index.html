@@ -160,6 +160,7 @@ tbody td.ed:hover{background:var(--accent-soft)}
           <thead>
             <tr>
               <th>Ticket</th>
+              <th>Nº de série</th>
               <th>Tipo</th>
               <th>Marca</th>
               <th>Modelo</th>
@@ -226,19 +227,19 @@ async function sb(path, {method = 'GET', body, prefer} = {}){
 async function loadAll(){
   const [tipos, itens] = await Promise.all([
     sb('reparos_tipos?select=id,label,plural,icon,bg&order=created_at.asc'),
-    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas&order=entrada.desc')
+    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas&order=entrada.desc')
   ]);
   TIPO = Object.fromEntries(tipos.map(t => [t.id, {label:t.label, plural:t.plural, icon:t.icon, bg:t.bg}]));
   items = itens;
 }
 
 async function createItem(data){
-  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas', {method:'POST', body:data, prefer:'return=representation'});
+  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas', {method:'POST', body:data, prefer:'return=representation'});
   items.unshift(rows[0]);
 }
 
 async function updateItem(id, patch){
-  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,cliente,defeito,situacao,entrada,notas`, {method:'PATCH', body:patch, prefer:'return=representation'});
+  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas`, {method:'PATCH', body:patch, prefer:'return=representation'});
   if(!rows || !rows.length) throw new Error('registro não encontrado');
   items = items.map(i => i.id === id ? rows[0] : i);
 }
@@ -270,7 +271,7 @@ function visible(){
     if(ui.tab === 'encerrados' && !enc) return false;
     if(ui.tipo !== 'todos' && i.tipo !== ui.tipo) return false;
     if(ui.situacao !== 'todos' && i.situacao !== ui.situacao) return false;
-    if(ui.q && !`${i.serie} ${i.marca} ${i.modelo} ${i.cliente} ${i.defeito} ${i.notas}`.toLowerCase().includes(ui.q)) return false;
+    if(ui.q && !`${i.serie} ${i.numero_serie} ${i.marca} ${i.modelo} ${i.cliente} ${i.defeito} ${i.notas}`.toLowerCase().includes(ui.q)) return false;
     return true;
   }).sort((a,b) => String(b.entrada).localeCompare(String(a.entrada)));
 }
@@ -282,6 +283,7 @@ function row(i){
   const cell = (f, html, cls = '') => `<td class="ed ${cls}" data-edit="${f}" data-id="${esc(i.id)}" title="Duplo clique para editar">${html}</td>`;
   return `<tr>
     ${cell('serie', esc(i.serie) || '—')}
+    ${cell('numero_serie', esc(i.numero_serie) || '—')}
     <td><select class="cell-select" style="font-weight:500" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
     ${cell('marca', `<span class="ico" style="background:${t.bg}">${t.icon}</span>${esc(i.marca)}`)}
     ${cell('modelo', esc(i.modelo), 'wrap')}
@@ -373,7 +375,7 @@ function startEdit(td){
 
 function openForm(it){
   const primeiro = Object.keys(TIPO)[0] || '';
-  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',cliente:'',defeito:'',situacao:'aguardando_avaliacao',entrada:todayIso(),notas:''};
+  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_avaliacao',entrada:todayIso(),notas:''};
   $('#modal').innerHTML = `
     <h2>${it ? 'Editar equipamento' : 'Novo equipamento'}</h2>
     <form id="form" novalidate>
@@ -383,6 +385,7 @@ function openForm(it){
         <div class="field"><label for="f-marca">Marca *</label><input id="f-marca" maxlength="60" value="${esc(v.marca)}"></div>
         <div class="field"><label for="f-modelo">Modelo *</label><input id="f-modelo" maxlength="80" value="${esc(v.modelo)}"></div>
         <div class="field"><label for="f-serie">Ticket</label><input id="f-serie" maxlength="60" value="${esc(v.serie)}"></div>
+        <div class="field"><label for="f-numero-serie">Número de série</label><input id="f-numero-serie" maxlength="60" value="${esc(v.numero_serie)}"></div>
         <div class="field"><label for="f-entrada">Data de entrada *</label><input type="date" id="f-entrada" value="${esc(v.entrada)}"></div>
         <div class="field full"><label for="f-cliente">Cliente / local *</label><input id="f-cliente" maxlength="120" value="${esc(v.cliente)}"></div>
         <div class="field full"><label for="f-defeito">Defeito relatado *</label><input id="f-defeito" maxlength="200" value="${esc(v.defeito)}"></div>
@@ -404,7 +407,7 @@ async function saveForm(id){
   const g = s => $(s).value.trim();
   const data = {
     tipo:g('#f-tipo'), situacao:g('#f-sit'), marca:g('#f-marca'), modelo:g('#f-modelo'),
-    serie:g('#f-serie'), entrada:g('#f-entrada'), cliente:g('#f-cliente'),
+    serie:g('#f-serie'), numero_serie:g('#f-numero-serie'), entrada:g('#f-entrada'), cliente:g('#f-cliente'),
     defeito:g('#f-defeito'), notas:$('#f-notas').value.trim()
   };
   const err = $('#ferr');
@@ -481,9 +484,9 @@ async function copyList(){
   const list = visible();
   if(!list.length){ toast('Nada para copiar'); return; }
   const linhas = [
-    'Ticket | Tipo | Marca | Modelo | Cliente | Defeito | Entrada | Situação',
+    'Ticket | Nº de série | Tipo | Marca | Modelo | Cliente | Defeito | Entrada | Situação',
     ...list.map(i => [
-      i.serie || '—', (TIPO[i.tipo] || {label:i.tipo}).label, i.marca, i.modelo, i.cliente, i.defeito, fmtData(i.entrada), (STATUS[i.situacao] || {label:i.situacao}).label
+      i.serie || '—', i.numero_serie || '—', (TIPO[i.tipo] || {label:i.tipo}).label, i.marca, i.modelo, i.cliente, i.defeito, fmtData(i.entrada), (STATUS[i.situacao] || {label:i.situacao}).label
     ].join(' | '))
   ].join('\n');
   try{
