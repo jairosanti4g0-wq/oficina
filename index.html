@@ -82,6 +82,7 @@ tbody td.ed:hover{background:var(--accent-soft)}
 .cell-select.st-warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent}
 .cell-select.st-info{background:var(--accent-soft);color:var(--accent-hover);border-color:transparent}
 .cell-select.st-ok{background:var(--ok-bg);color:var(--ok-text);border-color:transparent}
+.cell-select.st-blue{background:#E0F2FE;color:#075985;border-color:transparent}
 .cell-select.st-bad{background:var(--bad-bg);color:var(--bad-text);border-color:transparent}
 .ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:6px;vertical-align:middle;font-size:13px}
 .acts{display:flex;gap:6px;flex-wrap:nowrap}
@@ -142,11 +143,6 @@ tbody td.ed:hover{background:var(--accent-soft)}
   <main class="main">
     <div class="topbar">
       <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
-      <div class="seg" id="tabs">
-        <button data-tab="abertos">Abertos</button>
-        <button data-tab="encerrados">Encerrados</button>
-        <button data-tab="todos">Todos</button>
-      </div>
     </div>
 
     <div class="controls">
@@ -192,12 +188,12 @@ const SB_KEY = 'sb_publishable_Dvb9vUazwIXZlrFTbk6Rig__kTnaO1W';
 const PALETA = ['#1E5AA8','#7C3AED','#EA580C','#C026D3','#0F9D7A'];
 
 const STATUS = {
-  aguardando_avaliacao:{label:'Aguardando avaliação',cls:'st-warn'},
-  aguardando_envio_everaldo:{label:'Aguardando envio para Everaldo',cls:'st-info'},
-  em_everaldo:{label:'Em Everaldo',cls:'st-info'},
-  aguardando_teste_pos_reparo:{label:'Aguardando teste pós-reparo',cls:'st-warn'},
-  liberada_para_instalacao:{label:'Liberada para instalação',cls:'st-ok'},
-  sem_reparo:{label:'Sem reparo',cls:'st-bad'}
+  aguardando_avaliacao:{label:'Aguardando avaliação',cls:'st-blue'},
+  aguardando_envio_everaldo:{label:'Aguardando envio para Everaldo',cls:'st-bad'},
+  em_everaldo:{label:'Em Everaldo',cls:'st-warn'},
+  aguardando_teste_pos_reparo:{label:'Aguardando teste pós-reparo',cls:'st-blue'},
+  liberada_para_instalacao:{label:'Liberada para instalação',cls:'st-blue'},
+  sem_reparo:{label:'Sem reparo',cls:'st-blue'}
 };
 const ENCERRADOS = ['liberada_para_instalacao','sem_reparo'];
 const REQUIRED = ['marca','modelo','cliente','defeito','entrada'];
@@ -268,7 +264,7 @@ async function run(fn, ok){
   }
 }
 
-const ui = {tab:'abertos',tipo:'todos',situacao:'todos',q:'',confirmDel:null,confirmClear:false,editing:null};
+const ui = {tab:'todos',tipo:'todos',situacao:'todos',q:'',confirmDel:null,confirmClear:false,editing:null};
 
 function visible(){
   return items.filter(i => {
@@ -323,7 +319,6 @@ function render(){
     ['todos','Todas',items.length],
     ...Object.entries(STATUS).map(([k,s]) => [k, s.label, items.filter(i => i.situacao === k).length])
   ]);
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
   const list = visible();
   $('#count').innerHTML = `<b>${list.length}</b> de ${items.length} registro(s)`;
   $('#rows').innerHTML = list.length
@@ -574,8 +569,6 @@ document.addEventListener('click', async e => {
     ui[attr] = (ui[attr] === v && v !== 'todos') ? 'todos' : v;
     changed = true;
   }
-  const tab = e.target.closest('[data-tab]');
-  if(tab){ ui.tab = tab.dataset.tab; changed = true; }
   const menu = e.target.closest('[data-menu]');
   if(menu){
     document.getElementById('sidebar').classList.remove('open');
