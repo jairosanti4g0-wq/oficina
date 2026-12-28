@@ -74,6 +74,10 @@ tbody td.wrap{white-space:normal}
 tbody tr:hover{background:#FAFBFD}
 tbody td.ed{cursor:text}
 tbody td.ed:hover{background:var(--accent-soft)}
+tbody tr[data-row]{cursor:grab}
+tbody tr.dragging{opacity:.45}
+tbody tr.drop-before td{box-shadow:inset 0 2px 0 var(--accent)}
+tbody tr.drop-after td{box-shadow:inset 0 -2px 0 var(--accent)}
 .empty{text-align:center;color:var(--muted);padding:48px 14px;white-space:normal}
 .cell-select,.cell-input{border:1px solid var(--border);border-radius:var(--radius-btn);padding:6px 8px;background:var(--surface-2);outline:none;font-size:12.5px;max-width:100%}
 .cell-select:focus,.cell-input:focus{border-color:var(--accent);background:#fff}
@@ -229,19 +233,20 @@ async function sb(path, {method = 'GET', body, prefer} = {}){
 async function loadAll(){
   const [tipos, itens] = await Promise.all([
     sb('reparos_tipos?select=id,label,plural,icon,bg&order=created_at.asc'),
-    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas&order=entrada.desc')
+    sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem&order=ordem.asc.nullslast,entrada.desc')
   ]);
   TIPO = Object.fromEntries(tipos.map(t => [t.id, {label:t.label, plural:t.plural, icon:t.icon, bg:t.bg}]));
   items = itens;
 }
 
 async function createItem(data){
-  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas', {method:'POST', body:data, prefer:'return=representation'});
+  data = {...data, ordem: Math.min(0, ...items.map(i => i.ordem ?? 0)) - 1};
+  const rows = await sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem', {method:'POST', body:data, prefer:'return=representation'});
   items.unshift(rows[0]);
 }
 
 async function updateItem(id, patch){
-  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas`, {method:'PATCH', body:patch, prefer:'return=representation'});
+  const rows = await sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}&select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,notas,ordem`, {method:'PATCH', body:patch, prefer:'return=representation'});
   if(!rows || !rows.length) throw new Error('registro não encontrado');
   items = items.map(i => i.id === id ? rows[0] : i);
 }
@@ -283,7 +288,7 @@ function row(i){
   const enc = ENCERRADOS.includes(i.situacao);
   const t = TIPO[i.tipo] || {label:i.tipo, icon:'❔', bg:'#64748B'};
   const cell = (f, html, cls = '') => `<td class="ed ${cls}" data-edit="${f}" data-id="${esc(i.id)}" title="Duplo clique para editar">${html}</td>`;
-  return `<tr>
+  return `<tr draggable="true" data-row="${esc(i.id)}">
     ${cell('serie', esc(i.serie) || '—', 'col-id')}
     ${cell('numero_serie', esc(i.numero_serie) || '—')}
     <td><select class="cell-select" style="font-weight:500;max-width:96px" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
@@ -295,6 +300,7 @@ function row(i){
     <td><select class="cell-select ${s.cls}" data-sel="situacao" data-id="${esc(i.id)}">${opts(STATUS, i.situacao)}</select></td>
     ${cell('notas', `<div class="clamp">${esc(i.notas) || '—'}</div>`, 'wrap col-obs')}
     <td><div class="acts">
+      <button class="btn-sm" data-act="etiqueta" data-id="${esc(i.id)}" title="Imprimir etiqueta">🏷️</button>
       <button class="btn-sm" data-act="editar" data-id="${esc(i.id)}">Editar</button>
       <button class="btn-sm" data-act="encerrar" data-id="${esc(i.id)}" ${enc ? 'disabled' : ''}>Encerrar</button>
       <button class="btn-sm danger" data-act="excluir" data-id="${esc(i.id)}">${ui.confirmDel === i.id ? 'Confirmar' : 'Excluir'}</button>
@@ -508,6 +514,11 @@ async function copyList(){
 async function handleAct(act, id){
   const it = items.find(i => i.id === id);
   if(!it) return;
+  if(act === 'etiqueta'){
+    const q = new URLSearchParams({ticket:it.serie||'', tipo:TIPO[it.tipo]?.label||'', marca:it.marca||'', modelo:it.modelo||'', numero_serie:it.numero_serie||'', entrada:fmtData(it.entrada), cliente:it.cliente||'', defeito:it.defeito||''});
+    window.open(`etiqueta.html?${q}`, '_blank', 'noopener');
+    return;
+  }
   if(act === 'editar'){
     openForm(it);
     return;
@@ -566,6 +577,64 @@ document.addEventListener('change', async e => {
   if((f === 'tipo' && !isTipo(v)) || (f === 'situacao' && !isSit(v))) return;
   await run(() => updateItem(s.dataset.id, {[f]: v}), 'Atualizado');
 });
+
+let dragId = null;
+function clearDropMarks(){
+  document.querySelectorAll('tr.drop-before,tr.drop-after,tr.dragging').forEach(r => r.classList.remove('drop-before','drop-after','dragging'));
+}
+$('#rows').addEventListener('dragstart', e => {
+  const tr = e.target.closest('tr[data-row]');
+  if(!tr || e.target.closest('button,select,input,textarea')){ e.preventDefault(); return; }
+  dragId = tr.dataset.row;
+  tr.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragId);
+});
+$('#rows').addEventListener('dragover', e => {
+  const tr = e.target.closest('tr[data-row]');
+  if(!tr || !dragId || tr.dataset.row === dragId) return;
+  e.preventDefault();
+  const r = tr.getBoundingClientRect();
+  const after = e.clientY > r.top + r.height / 2;
+  document.querySelectorAll('tr.drop-before,tr.drop-after').forEach(x => x.classList.remove('drop-before','drop-after'));
+  tr.classList.add(after ? 'drop-after' : 'drop-before');
+});
+$('#rows').addEventListener('dragleave', e => {
+  const tr = e.target.closest('tr[data-row]');
+  if(tr && !tr.contains(e.relatedTarget)) tr.classList.remove('drop-before','drop-after');
+});
+$('#rows').addEventListener('drop', async e => {
+  const tr = e.target.closest('tr[data-row]');
+  if(!tr || !dragId || tr.dataset.row === dragId) return;
+  e.preventDefault();
+  const after = tr.classList.contains('drop-after');
+  const fromId = dragId, toId = tr.dataset.row;
+  dragId = null;
+  clearDropMarks();
+  await reorder(fromId, toId, after);
+});
+$('#rows').addEventListener('dragend', () => { dragId = null; clearDropMarks(); });
+
+async function reorder(fromId, toId, after){
+  const arr = items.slice();
+  const from = arr.findIndex(i => i.id === fromId);
+  if(from < 0) return;
+  const [moved] = arr.splice(from, 1);
+  let to = arr.findIndex(i => i.id === toId);
+  if(to < 0) return;
+  if(after) to++;
+  arr.splice(to, 0, moved);
+  const changes = [];
+  const next = arr.map((it, idx) => {
+    const ordem = idx + 1;
+    if(it.ordem !== ordem) changes.push([it.id, ordem]);
+    return {...it, ordem};
+  });
+  items = next;
+  await run(() => Promise.all(changes.map(([id, ordem]) =>
+    sb(`reparos_equipamentos?id=eq.${encodeURIComponent(id)}`, {method:'PATCH', body:{ordem}})
+  )), 'Ordem salva');
+}
 
 document.addEventListener('click', async e => {
   if(ui.editing && e.target.closest('.cell-input')) return;
