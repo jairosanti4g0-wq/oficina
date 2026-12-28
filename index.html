@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reparos — Oficina</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=optional" rel="stylesheet">
 <style>
 :root{
   --font:'Poppins',system-ui,sans-serif;
@@ -26,7 +26,7 @@ html,body{height:100%}
 body{font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg-grad);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{display:flex;height:100vh}
-.sidebar{width:250px;flex-shrink:0;background:var(--sidebar-bg);color:var(--sidebar-text);display:flex;flex-direction:column;gap:12px;padding:18px 14px;overflow-y:auto}
+.sidebar{width:220px;flex-shrink:0;background:var(--sidebar-bg);color:var(--sidebar-text);display:flex;flex-direction:column;gap:12px;padding:16px 12px;overflow-y:auto}
 .user-card{display:flex;gap:10px;align-items:center;background:var(--sidebar-card);border:1px solid var(--sidebar-border);border-radius:var(--radius-card);padding:12px}
 .avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-weight:700;color:#fff;flex-shrink:0}
 .user-card b{display:block;font-size:13px}
@@ -44,7 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pill-status{align-self:flex-start;background:rgba(15,157,122,.18);color:#5EE2BE;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:600}
 .appname{font-size:12px;font-weight:700}
 .appname small{display:block;color:var(--sidebar-muted);font-weight:400;font-size:11px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding:18px 24px;overflow:hidden}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px 18px;overflow:hidden}
 .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .burger{display:none;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-btn);width:36px;height:36px;cursor:pointer}
 .seg{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-pill);padding:3px}
@@ -64,11 +64,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .table-card{flex:1;min-height:0;background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
 .table-wrap{flex:1;overflow:auto}
 table{width:100%;border-collapse:collapse}
-thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:left;padding:9px 10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap}
-tbody td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;font-size:12.5px}
+thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);text-align:left;padding:8px 6px;font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:normal;line-height:1.25}
+tbody td{padding:6px 6px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;font-size:12px}
 .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;max-width:100%}
-tbody td.col-texto{max-width:240px}
-tbody td.col-obs{max-width:200px;color:var(--muted)}
+tbody td.col-texto{max-width:120px}
+tbody td.col-obs{max-width:105px;color:var(--muted)}
 tbody td.col-id{font-weight:600;letter-spacing:.02em}
 tbody td.wrap{white-space:normal}
 tbody tr:hover{background:#FAFBFD}
@@ -78,15 +78,16 @@ tbody td.ed:hover{background:var(--accent-soft)}
 .cell-select,.cell-input{border:1px solid var(--border);border-radius:var(--radius-btn);padding:6px 8px;background:var(--surface-2);outline:none;font-size:12.5px;max-width:100%}
 .cell-select:focus,.cell-input:focus{border-color:var(--accent);background:#fff}
 .cell-input{width:100%;min-width:120px;background:#fff;border-color:var(--accent)}
-.cell-select{border-radius:var(--radius-pill);font-weight:600;cursor:pointer;padding:5px 10px}
+.cell-select{border-radius:var(--radius-pill);font-weight:600;cursor:pointer;padding:4px 8px;font-size:12px;max-width:100%}
 .cell-select.st-warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent}
 .cell-select.st-info{background:var(--accent-soft);color:var(--accent-hover);border-color:transparent}
 .cell-select.st-ok{background:var(--ok-bg);color:var(--ok-text);border-color:transparent}
+select.cell-select[data-sel="situacao"]{max-width:124px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .cell-select.st-blue{background:#E0F2FE;color:#075985;border-color:transparent}
 .cell-select.st-bad{background:var(--bad-bg);color:var(--bad-text);border-color:transparent}
-.ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;margin-right:6px;vertical-align:middle;font-size:13px}
-.acts{display:flex;gap:6px;flex-wrap:nowrap}
-.btn-sm{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-pill);padding:5px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ico{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;margin-right:4px;vertical-align:middle;font-size:13px}
+.acts{display:flex;gap:4px;flex-wrap:nowrap}
+.btn-sm{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-pill);padding:3px 6px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn-sm:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .btn-sm:disabled{opacity:.45;cursor:not-allowed}
 .btn-sm.danger{color:var(--bad-text)}
@@ -285,7 +286,7 @@ function row(i){
   return `<tr>
     ${cell('serie', esc(i.serie) || '—', 'col-id')}
     ${cell('numero_serie', esc(i.numero_serie) || '—')}
-    <td><select class="cell-select" style="font-weight:500" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
+    <td><select class="cell-select" style="font-weight:500;max-width:96px" data-sel="tipo" data-id="${esc(i.id)}">${opts(TIPO, i.tipo)}</select></td>
     ${cell('marca', `<span class="ico" style="background:${t.bg}">${t.icon}</span>${esc(i.marca)}`)}
     ${cell('modelo', esc(i.modelo))}
     ${cell('cliente', `<div class="clamp">${esc(i.cliente)}</div>`, 'wrap col-texto')}
@@ -307,22 +308,29 @@ function chipList(attr, entries){
   ).join('');
 }
 
+const lastHtml = new WeakMap();
+function setHtml(el, html){
+  if(lastHtml.get(el) === html) return;
+  lastHtml.set(el, html);
+  el.innerHTML = html;
+}
+
 function render(){
   const abertos = items.filter(i => !ENCERRADOS.includes(i.situacao)).length;
   $('#pillOpen').textContent = `${abertos} em aberto`;
-  $('#sbTipo').innerHTML = chipList('tipo', [
+  setHtml($('#sbTipo'), chipList('tipo', [
     ['todos','📦 Todos',items.length],
     ...Object.entries(TIPO).map(([k,t]) => [k, `${t.icon} ${t.plural}`, items.filter(i => i.tipo === k).length])
-  ]);
-  $('#sbSit').innerHTML = chipList('situacao', [
+  ]));
+  setHtml($('#sbSit'), chipList('situacao', [
     ['todos','Todas',items.length],
     ...Object.entries(STATUS).map(([k,s]) => [k, s.label, items.filter(i => i.situacao === k).length])
-  ]);
+  ]));
   const list = visible();
-  $('#count').innerHTML = `<b>${list.length}</b> de ${items.length} registro(s)`;
-  $('#rows').innerHTML = list.length
+  setHtml($('#count'), `<b>${list.length}</b> de ${items.length} registro(s)`);
+  setHtml($('#rows'), list.length
     ? list.map(row).join('')
-    : `<tr><td colspan="10" class="empty">Nenhum equipamento nesta visão. Use “+ Novo equipamento”.</td></tr>`;
+    : `<tr><td colspan="10" class="empty">Nenhum equipamento nesta visão. Use “+ Novo equipamento”.</td></tr>`);
   const concluidos = items.filter(i => ENCERRADOS.includes(i.situacao)).length;
   $('#menuLimpar').textContent = ui.confirmClear ? `⚠️ Confirmar remoção (${concluidos})` : '🧹 Remover encerrados';
 }
