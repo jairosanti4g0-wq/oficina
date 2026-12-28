@@ -332,7 +332,7 @@ function render(){
   ]));
   setHtml($('#sbSit'), chipList('situacao', [
     ['todos','Todas',items.length],
-    ...Object.entries(STATUS).map(([k,s]) => [k, s.label, items.filter(i => i.situacao === k).length])
+    ...Object.entries(STATUS).filter(([k]) => ui.situacao === k || items.some(i => i.situacao === k)).map(([k,s]) => [k, s.label, items.filter(i => i.situacao === k).length])
   ]));
   const list = visible();
   setHtml($('#count'), `<b>${list.length}</b> de ${items.length} registro(s)`);
