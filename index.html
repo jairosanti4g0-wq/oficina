@@ -136,6 +136,7 @@ select.cell-select[data-sel="situacao"]{max-width:124px;text-overflow:ellipsis;w
     <div class="sec-label">SISTEMA</div>
     <button class="menu-item" data-menu="novo">➕ Novo equipamento</button>
     <button class="menu-item" data-menu="tipos">🏷️ Tipos de equipamento</button>
+    <button class="menu-item" data-menu="situacoes">🚦 Situações</button>
     <button class="menu-item" data-menu="copiar">📋 Copiar lista</button>
     <button class="menu-item" data-menu="recarregar">🔄 Atualizar dados</button>
     <button class="menu-item" data-menu="limpar" id="menuLimpar">🧹 Remover encerrados</button>
@@ -194,14 +195,12 @@ const SB_URL = 'https://tdaqrgtpisuvinxafrrv.supabase.co';
 const SB_KEY = 'sb_publishable_Dvb9vUazwIXZlrFTbk6Rig__kTnaO1W';
 const PALETA = ['#1E5AA8','#7C3AED','#EA580C','#C026D3','#0F9D7A'];
 
-const STATUS = {
-  aguardando_envio_everaldo:{label:'Aguardando envio para Everaldo',cls:'st-bad'},
-  em_everaldo:{label:'Em Everaldo',cls:'st-warn'},
-  aguardando_teste_pos_reparo:{label:'Aguardando teste pós-reparo',cls:'st-blue'},
-  liberada_para_instalacao:{label:'Liberada para instalação',cls:'st-blue'},
-  sem_reparo:{label:'Sem reparo',cls:'st-blue'}
-};
-const ENCERRADOS = ['liberada_para_instalacao','sem_reparo'];
+let STATUS = {};
+let ENCERRADOS = [];
+const CORES_STATUS = [['st-blue','Azul claro'],['st-warn','Amarelo'],['st-bad','Vermelho'],['st-ok','Verde'],['st-info','Teal']];
+function syncStatus(){
+  ENCERRADOS = Object.keys(STATUS).filter(k => STATUS[k].encerra);
+}
 const REQUIRED = ['marca','modelo','cliente','defeito','entrada'];
 
 let TIPO = {};
@@ -229,15 +228,19 @@ async function sb(path, {method = 'GET', body, prefer} = {}){
     const t = await res.text().catch(() => '');
     throw new Error(`HTTP ${res.status}${t ? ': ' + t.slice(0,160) : ''}`);
   }
-  return res.status === 204 ? null : res.json();
+  const texto = await res.text();
+  return texto ? JSON.parse(texto) : null;
 }
 
 async function loadAll(){
-  const [tipos, itens] = await Promise.all([
+  const [tipos, situacoes, itens] = await Promise.all([
     sb('reparos_tipos?select=id,label,plural,icon,bg&order=created_at.asc'),
+    sb('reparos_status?select=id,label,cls,encerra&order=ordem.asc,created_at.asc'),
     sb('reparos_equipamentos?select=id,tipo,marca,modelo,serie,numero_serie,cliente,defeito,situacao,entrada,ordem&order=ordem.asc.nullslast,entrada.desc')
   ]);
   TIPO = Object.fromEntries(tipos.map(t => [t.id, {label:t.label, plural:t.plural, icon:t.icon, bg:t.bg}]));
+  STATUS = Object.fromEntries(situacoes.map(t => [t.id, {label:t.label, cls:t.cls, encerra:t.encerra}]));
+  syncStatus();
   items = itens;
 }
 
@@ -394,7 +397,7 @@ function startEdit(td){
 
 function openForm(it){
   const primeiro = Object.keys(TIPO)[0] || '';
-  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:'aguardando_envio_everaldo',entrada:todayIso()};
+  const v = it || {tipo:primeiro,marca:'',modelo:'',serie:'',numero_serie:'',cliente:'',defeito:'',situacao:Object.keys(STATUS)[0] || '',entrada:todayIso()};
   $('#modal').innerHTML = `
     <h2>${it ? 'Editar equipamento' : 'Novo equipamento'}</h2>
     <form id="form" novalidate>
@@ -498,6 +501,71 @@ function openTipos(){
   }));
 }
 
+function slugSit(label){
+  const base = label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,36) || 'situacao';
+  let k = base, n = 2;
+  while(STATUS[k]) k = `${base.slice(0,33)}_${n++}`;
+  return k;
+}
+
+function openSituacoes(){
+  const keys = Object.keys(STATUS);
+  const total = keys.length;
+  const linhas = keys.map(k => {
+    const st = STATUS[k];
+    const n = items.filter(i => i.situacao === k).length;
+    const bloq = n > 0 || total < 2;
+    return `<div class="tipo-row"><span class="cell-select ${esc(st.cls)}" style="cursor:default;pointer-events:none">${esc(st.label)}</span><div class="tipo-txt"><small>${n} registro(s)${st.encerra ? ' · encerra o registro' : ''}</small></div><button type="button" class="btn-sm danger" data-del-sit="${esc(k)}" ${bloq ? 'disabled' : ''}>Excluir</button></div>`;
+  }).join('');
+  $('#modal').innerHTML = `
+    <h2>Situações</h2>
+    <div class="tipo-list">${linhas}</div>
+    <form id="formSit" novalidate>
+      <div class="grid2">
+        <div class="field full"><label for="s-label">Nome da situação *</label><input id="s-label" maxlength="40" placeholder="Ex.: Aguardando peça"></div>
+        <div class="field"><label for="s-cor">Cor</label><select id="s-cor">${CORES_STATUS.map(([c,nome]) => `<option value="${c}">${nome}</option>`).join('')}</select></div>
+        <div class="field"><label for="s-encerra">Encerra o registro?</label><select id="s-encerra"><option value="0">Não</option><option value="1">Sim</option></select></div>
+      </div>
+      <div class="err" id="serr"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close>Fechar</button>
+        <button type="submit" class="btn btn-primary">Adicionar situação</button>
+      </div>
+    </form>`;
+  $('#ov').classList.add('open');
+  $('#modal').querySelector('[data-close]').addEventListener('click', closeModal);
+  $('#formSit').addEventListener('submit', async e => {
+    e.preventDefault();
+    const label = $('#s-label').value.trim();
+    const cls = $('#s-cor').value;
+    const encerra = $('#s-encerra').value === '1';
+    const err = $('#serr');
+    if(!label){ err.textContent = 'Informe o nome da situação.'; return; }
+    if(Object.values(STATUS).some(t => t.label.toLowerCase() === label.toLowerCase())){ err.textContent = 'Já existe uma situação com esse nome.'; return; }
+    const id = slugSit(label);
+    const ordem = total + 1;
+    const ok = await run(async () => {
+      await sb('reparos_status', {method:'POST', body:{id, label, cls, encerra, ordem}, prefer:'return=minimal'});
+      STATUS = {...STATUS, [id]: {label, cls, encerra}};
+      syncStatus();
+    }, 'Situação cadastrada');
+    if(ok) openSituacoes();
+  });
+  $('#modal').querySelectorAll('[data-del-sit]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.delSit;
+    if(items.some(i => i.situacao === k) || Object.keys(STATUS).length < 2) return;
+    const ok = await run(async () => {
+      await sb(`reparos_status?id=eq.${encodeURIComponent(k)}`, {method:'DELETE'});
+      const rest = {...STATUS};
+      delete rest[k];
+      STATUS = rest;
+      syncStatus();
+      if(ui.situacao === k) ui.situacao = 'todos';
+    }, 'Situação excluída');
+    if(ok) openSituacoes();
+  }));
+}
+
 async function copyList(){
   const list = visible();
   if(!list.length){ toast('Nada para copiar'); return; }
@@ -530,7 +598,8 @@ async function handleAct(act, id){
   if(act === 'encerrar'){
     if(ENCERRADOS.includes(it.situacao)) return;
     ui.confirmDel = null;
-    await run(() => updateItem(id, {situacao:'liberada_para_instalacao'}), 'Equipamento encerrado');
+    if(!ENCERRADOS.length){ toast('Nenhuma situação está marcada como encerrada'); return; }
+    await run(() => updateItem(id, {situacao:ENCERRADOS[0]}), 'Equipamento encerrado');
     return;
   }
   if(act === 'excluir'){
@@ -548,6 +617,7 @@ async function handleAct(act, id){
 async function handleMenu(menu){
   if(menu === 'novo') openForm(null);
   else if(menu === 'tipos') openTipos();
+  else if(menu === 'situacoes') openSituacoes();
   else if(menu === 'copiar') copyList();
   else if(menu === 'recarregar'){
     await run(() => loadAll(), 'Dados atualizados');
